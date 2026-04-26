@@ -1,6 +1,6 @@
 # Tradingship — Gold CFD Trading Dashboard Design Spec
 
-**Date:** 2026-04-26  
+**Date:** 2026-04-26
 **Stack:** Next.js 16 (App Router) + Tailwind CSS + shadcn + TanStack Query + Supabase + Twelvedata + Gemini API
 
 ---
@@ -50,7 +50,7 @@ app/
 | created_at  | timestamptz      | auto                         |
 | date        | date             | trade date                   |
 | direction   | text             | `'LONG'` or `'SHORT'`        |
-| entry       | numeric(10,2)    | entry price                  |
+|  entry      | numeric(10,2)    | entry price                  |
 | sl          | numeric(10,2)    | stop loss price              |
 | tp          | numeric(10,2)    | take profit price            |
 | lot_size    | numeric(6,2)     | to 2 decimal places          |
