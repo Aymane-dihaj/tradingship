@@ -4,10 +4,12 @@ import {
   createChart,
   ColorType,
   CrosshairMode,
+  CandlestickSeries,
   LineSeries,
   type IChartApi,
   type ISeriesApi,
   type SeriesType,
+  type UTCTimestamp,
 } from 'lightweight-charts'
 import type { ChartCandle, ChartType } from '../../types'
 
@@ -67,7 +69,7 @@ export function ChartContainer({ candles, type }: ChartContainerProps) {
     }
 
     if (type === 'candlestick') {
-      const series = chart.addCandlestickSeries({
+      const series = chart.addSeries(CandlestickSeries, {
         upColor: '#22C55E',
         downColor: '#EF4444',
         borderUpColor: '#22C55E',
@@ -76,7 +78,13 @@ export function ChartContainer({ candles, type }: ChartContainerProps) {
         wickDownColor: '#EF4444',
       })
       series.setData(
-        candles.map(c => ({ time: c.time as import('lightweight-charts').UTCTimestamp, open: c.open, high: c.high, low: c.low, close: c.close }))
+        candles.map(c => ({
+          time: c.time as UTCTimestamp,
+          open: c.open,
+          high: c.high,
+          low: c.low,
+          close: c.close,
+        }))
       )
       seriesRef.current = series
     } else {
@@ -86,7 +94,7 @@ export function ChartContainer({ candles, type }: ChartContainerProps) {
         priceLineVisible: false,
       })
       series.setData(
-        candles.map(c => ({ time: c.time as import('lightweight-charts').UTCTimestamp, value: c.close }))
+        candles.map(c => ({ time: c.time as UTCTimestamp, value: c.close }))
       )
       seriesRef.current = series
     }

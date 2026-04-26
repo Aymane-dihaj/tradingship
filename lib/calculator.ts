@@ -17,4 +17,5 @@ export function calcRisk(input: CalcInput): CalcResult | null {
   const dollarRisk = balance * (riskPct / 100)
   const lotSize = dollarRisk / (pipDistance * 100)
   return { dollarRisk, lotSize }
+  
 }
