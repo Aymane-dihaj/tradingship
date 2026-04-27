@@ -16,7 +16,16 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: json.message }, { status: 400 })
   }
 
-  const candles = (json.values as Array<{ datetime: string; open: string; high: string; low: string; close: string }>)
+  const candles = (
+    json.values as Array<{
+      datetime: string
+      open: string
+      high: string
+      low: string
+      close: string
+      volume?: string
+    }>
+  )
     .reverse()
     .map(v => ({
       time: Math.floor(new Date(v.datetime).getTime() / 1000),
@@ -24,6 +33,7 @@ export async function GET(req: NextRequest) {
       high: parseFloat(v.high),
       low: parseFloat(v.low),
       close: parseFloat(v.close),
+      volume: v.volume ? parseFloat(v.volume) : undefined,
     }))
 
   return NextResponse.json(candles)

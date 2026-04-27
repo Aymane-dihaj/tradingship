@@ -13,13 +13,16 @@ export interface Trade {
 }
 
 export interface ChartCandle {
-  time: number // unix timestamp (seconds)
+  time: number   // unix seconds
   open: number
   high: number
   low: number
   close: number
+  volume?: number
 }
 
 export type Timeframe = '1min' | '5min' | '15min' | '1h' | '4h' | '1day'
 
 export type ChartType = 'candlestick' | 'line'
+
+export type IndicatorKey = 'ema21' | 'volume' | 'rsi'
