@@ -1,6 +1,7 @@
 'use client'
 import { Topbar } from '../../../components/layout/Topbar'
 import { MetricCard } from '../../../components/overview/MetricCard'
+import { MarketSessions } from '../../../components/overview/MarketSessions'
 import { useTrades } from '../../../lib/queries'
 import { computeMetrics } from '../../../lib/metrics'
 
@@ -12,7 +13,9 @@ export default function OverviewPage() {
     <div>
       <Topbar title="Overview" />
       <div className="p-5">
-        <p className="text-[11px] font-medium text-[#555] uppercase tracking-widest mb-3">Performance Summary</p>
+        <p className="text-[11px] font-medium text-[#555] uppercase tracking-widest mb-3">
+          Performance Summary
+        </p>
         {isLoading ? (
           <div className="grid grid-cols-4 gap-3">
             {Array.from({ length: 4 }).map((_, i) => (
@@ -44,6 +47,8 @@ export default function OverviewPage() {
             />
           </div>
         )}
+
+        <MarketSessions />
       </div>
     </div>
   )
