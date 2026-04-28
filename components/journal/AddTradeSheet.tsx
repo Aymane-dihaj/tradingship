@@ -43,18 +43,28 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
     onClose()
   }
 
+  const fillTodayDate = () => {
+    
+  }
+
   return (
     <Sheet open={open} onOpenChange={v => !v && onClose()}>
-      <SheetContent className="bg-[#161616] border-[#2A2A2A] text-[#F0F0F0] w-[380px]">
+      <SheetContent className="bg-[#161616] border-[#2A2A2A] text-[#F0F0F0] min-w-[580px]! ">
         <SheetHeader>
           <SheetTitle className="text-[#F0F0F0]">Add Trade</SheetTitle>
         </SheetHeader>
-        <form onSubmit={submit} className="flex flex-col gap-4 mt-6 px-1 overflow-y-auto max-h-[calc(100vh-100px)]">
-          <div className="grid grid-cols-2 gap-3">
+        <form onSubmit={submit} className="flex flex-col gap-4 mt-6 px-6 py-3 overflow-y-auto max-h-[calc(100vh-100px)]">
+          <div className="grid grid-cols-1 gap-3">
             <div>
               <label className={labelCls}>Date</label>
               <input type="date" className={inputCls} value={form.date} onChange={e => set('date', e.target.value)} required />
             </div>
+             <button
+             onClick={fillTodayDate}
+            className="bg-blue-500/50 text-white font-mono rounded-[6px] py-2 text-[13px] font-medium  transition-colors cursor-pointer disabled:opacity-50"
+          >
+            use today date
+          </button>
             <div>
               <label className={labelCls}>Direction</label>
               <select className={inputCls} value={form.direction} onChange={e => set('direction', e.target.value)}>
