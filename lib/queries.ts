@@ -20,7 +20,9 @@ export function useAddTrade() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (trade: Omit<Trade, 'id' | 'created_at'>) => {
-      const { error } = await supabase.from('trades').insert(trade)
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) throw new Error('Not authenticated')
+      const { error } = await supabase.from('trades').insert({ ...trade, user_id: user.id })
       if (error) throw error
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['trades'] }),

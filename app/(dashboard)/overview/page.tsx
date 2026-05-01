@@ -40,10 +40,10 @@ export default function OverviewPage() {
               sub="all time"
             />
             <MetricCard
-              label="Best Trade"
-              value={m.bestTrade >= 0 ? `+$${m.bestTrade.toFixed(2)}` : `-$${Math.abs(m.bestTrade).toFixed(2)}`}
-              sub="highest P&L"
-              valueColor={m.bestTrade > 0 ? '#22C55E' : '#EF4444'}
+              label="Balance"
+              value={`${m.balance >= 0 ? '+' : '-'}$${Math.abs(m.balance).toFixed(2)}`}
+              sub={`${m.wins}W / ${m.losses}L`}
+              valueColor={m.balance > 0 ? '#22C55E' : m.balance < 0 ? '#EF4444' : '#F0F0F0'}
             />
           </div>
         )}

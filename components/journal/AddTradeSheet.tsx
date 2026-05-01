@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../ui/sheet'
 import { useAddTrade } from '../../lib/queries'
 import type { Trade } from '../../types'
@@ -9,8 +9,12 @@ interface AddTradeSheetProps {
   onClose: () => void
 }
 
+type Outcome = 'TP' | 'SL' | 'BE' | 'MANUAL'
+
 const EMPTY = {
-  date: '', direction: 'LONG' as 'LONG' | 'SHORT',
+  date: '',
+  direction: 'LONG' as 'LONG' | 'SHORT',
+  outcome: 'TP' as Outcome,
   entry: '', sl: '', tp: '', lot_size: '', pnl: '', rr: '', notes: '',
 }
 
@@ -24,6 +28,30 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
   function set(key: string, value: string) {
     setForm(f => ({ ...f, [key]: value }))
   }
+
+  // Auto-derive P&L (from outcome) and R:R (planned).
+  // 1 lot XAUUSD = 100 oz, so $1 price move = $100 per lot.
+  useEffect(() => {
+    const entry = parseFloat(form.entry)
+    const sl = parseFloat(form.sl)
+    const tp = parseFloat(form.tp)
+    const lot = parseFloat(form.lot_size)
+    if (![entry, sl, tp, lot].every(Number.isFinite)) return
+
+    const dir = form.direction === 'LONG' ? 1 : -1
+    const risk = Math.abs(entry - sl)
+    const reward = Math.abs(tp - entry)
+    const rr = risk > 0 ? reward / risk : 0
+
+    setForm(f => {
+      let pnl = f.pnl
+      if (f.outcome === 'TP')      pnl = ((tp - entry) * dir * lot * 100).toFixed(2)
+      else if (f.outcome === 'SL') pnl = ((sl - entry) * dir * lot * 100).toFixed(2)
+      else if (f.outcome === 'BE') pnl = '0.00'
+      // MANUAL leaves pnl untouched.
+      return { ...f, pnl, rr: rr.toFixed(2) }
+    })
+  }, [form.entry, form.sl, form.tp, form.lot_size, form.direction, form.outcome])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -44,27 +72,36 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
   }
 
   const fillTodayDate = () => {
-    
+    const now = new Date()
+    const yyyy = now.getFullYear()
+    const mm = String(now.getMonth() + 1).padStart(2, '0')
+    const dd = String(now.getDate()).padStart(2, '0')
+    set('date', `${yyyy}-${mm}-${dd}`)
   }
+
+  const pnlNum = parseFloat(form.pnl)
+  const pnlColor = !Number.isFinite(pnlNum) ? '#F0F0F0' : pnlNum > 0 ? '#22C55E' : pnlNum < 0 ? '#EF4444' : '#888'
 
   return (
     <Sheet open={open} onOpenChange={v => !v && onClose()}>
-      <SheetContent className="bg-[#161616] border-[#2A2A2A] text-[#F0F0F0] min-w-[580px]! ">
+      <SheetContent className="bg-[#161616] border-[#2A2A2A] text-[#F0F0F0] min-w-[580px]!">
         <SheetHeader>
           <SheetTitle className="text-[#F0F0F0]">Add Trade</SheetTitle>
         </SheetHeader>
         <form onSubmit={submit} className="flex flex-col gap-4 mt-6 px-6 py-3 overflow-y-auto max-h-[calc(100vh-100px)]">
-          <div className="grid grid-cols-1 gap-3">
-            <div>
-              <label className={labelCls}>Date</label>
-              <input type="date" className={inputCls} value={form.date} onChange={e => set('date', e.target.value)} required />
-            </div>
-             <button
-             onClick={fillTodayDate}
-            className="bg-blue-500/50 text-white font-mono rounded-[6px] py-2 text-[13px] font-medium  transition-colors cursor-pointer disabled:opacity-50"
-          >
-            use today date
-          </button>
+          <div>
+            <label className={labelCls}>Date</label>
+            <input type="date" className={inputCls} value={form.date} onChange={e => set('date', e.target.value)} required />
+            <button
+              type="button"
+              onClick={fillTodayDate}
+              className="mt-2 bg-[#1E1E1E] border border-[#2A2A2A] text-[#888] rounded-[6px] px-[14px] py-[6px] text-[11px] font-medium hover:border-[#D4A843] hover:text-[#D4A843] transition-colors cursor-pointer"
+            >
+              Use today
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelCls}>Direction</label>
               <select className={inputCls} value={form.direction} onChange={e => set('direction', e.target.value)}>
@@ -72,10 +109,19 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
                 <option value="SHORT">SHORT</option>
               </select>
             </div>
+            <div>
+              <label className={labelCls}>Outcome</label>
+              <select className={inputCls} value={form.outcome} onChange={e => set('outcome', e.target.value)}>
+                <option value="TP">TP hit (win)</option>
+                <option value="SL">SL hit (loss)</option>
+                <option value="BE">Breakeven</option>
+                <option value="MANUAL">Manual P&L</option>
+              </select>
+            </div>
           </div>
+
           {([
-            ['entry', 'Entry Price'], ['sl', 'Stop Loss'], ['tp', 'Take Profit'],
-            ['lot_size', 'Lot Size'], ['pnl', 'P&L (USD)'], ['rr', 'R:R Ratio'],
+            ['entry', 'Entry Price'], ['sl', 'Stop Loss'], ['tp', 'Take Profit'], ['lot_size', 'Lot Size'],
           ] as [string, string][]).map(([key, label]) => (
             <div key={key}>
               <label className={labelCls}>{label}</label>
@@ -87,10 +133,38 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
               />
             </div>
           ))}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>P&L (USD)</label>
+              <input
+                type="number" step="any"
+                className={inputCls}
+                style={{ color: pnlColor }}
+                value={form.pnl}
+                onChange={e => set('pnl', e.target.value)}
+                readOnly={form.outcome !== 'MANUAL'}
+                required
+              />
+            </div>
+            <div>
+              <label className={labelCls}>R:R Ratio</label>
+              <input
+                type="number" step="any"
+                className={inputCls}
+                value={form.rr}
+                onChange={e => set('rr', e.target.value)}
+                readOnly
+                required
+              />
+            </div>
+          </div>
+
           <div>
             <label className={labelCls}>Notes</label>
             <textarea className={`${inputCls} resize-none h-16`} value={form.notes} onChange={e => set('notes', e.target.value)} />
           </div>
+
           <button
             type="submit"
             disabled={add.isPending}
