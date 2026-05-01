@@ -80,11 +80,16 @@ const HOUR_LABELS = [
 ]
 
 export function MarketSessions() {
-  const [currentMin, setCurrentMin] = useState(getMoroccoMinutes)
-  const [timeStr, setTimeStr] = useState(getMoroccoTimeStr)
-  const [dateStr, setDateStr] = useState(getMoroccoDateStr)
+  const [mounted, setMounted] = useState(false)
+  const [currentMin, setCurrentMin] = useState(0)
+  const [timeStr, setTimeStr] = useState('')
+  const [dateStr, setDateStr] = useState('')
 
   useEffect(() => {
+    setMounted(true)
+    setCurrentMin(getMoroccoMinutes())
+    setTimeStr(getMoroccoTimeStr())
+    setDateStr(getMoroccoDateStr())
     const id = setInterval(() => {
       setCurrentMin(getMoroccoMinutes())
       setTimeStr(getMoroccoTimeStr())
@@ -102,8 +107,8 @@ export function MarketSessions() {
         <p className="text-[11px] font-medium text-[#555] uppercase tracking-widest">
           Market Sessions
         </p>
-        <span className="font-['JetBrains_Mono',monospace] text-[12px] text-[#888]">
-          {timeStr} <span className="text-[#555]">{dateStr}</span>
+        <span className="font-['JetBrains_Mono',monospace] text-[12px] text-[#888]" suppressHydrationWarning>
+          {mounted ? <>{timeStr} <span className="text-[#555]">{dateStr}</span></> : null}
         </span>
       </div>
 

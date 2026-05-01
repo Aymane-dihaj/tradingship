@@ -97,6 +97,7 @@ export default function ChartPage() {
               type={chartType}
               activeIndicators={activeIndicators}
               onOhlcChange={handleOhlcChange}
+              livePrice={spotPrice}
             />
           )}
 
