@@ -1,36 +1,103 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# tradingship
+
+A personal trading dashboard for XAUUSD (gold) CFD day trading. Tracks live
+price, charts, trades, risk, statistics, and AI-assisted setup analysis.
+
+## Features
+
+- **Overview** — live XAUUSD price, key metrics, and market session times (London / NY).
+- **Live Chart** — candlestick charts with timeframes (1m, 5m, 15m, 1h, 4h, 1d), RSI and volume panels, indicator toggles.
+- **Trade Journal** — log long/short trades, view them in a table, per-user via Supabase auth + RLS.
+- **Risk Calculator** — position sizing and risk based on entry, stop, and account balance.
+- **AI Analyzer** — streams setup analysis (bias, entry, SL, TP, risks) from Google Gemini.
+- **Statistics** — P&L, win/loss, and direction breakdown charts.
+
+## Stack
+
+- [Next.js 16](https://nextjs.org) (App Router, React 19)
+- [Tailwind CSS 4](https://tailwindcss.com) + [shadcn/ui](https://ui.shadcn.com)
+- [TanStack React Query](https://tanstack.com/query) for data fetching
+- [Supabase](https://supabase.com) for auth and trade storage (Postgres + RLS)
+- [yahoo-finance2](https://github.com/gadicc/node-yahoo-finance2) for gold price and chart data (`GC=F`)
+- [Google Generative AI](https://ai.google.dev) (Gemini) for the analyzer
+- [klinecharts](https://klinecharts.com) and [Recharts](https://recharts.org) for charts
+- [Vitest](https://vitest.dev) for tests
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js 20+
+- A Supabase project
+- A Google Gemini API key
+
+### Setup
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Create a `.env.local` in the project root:
+
+```bash
+NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+GEMINI_API_KEY=your-gemini-api-key
+```
+
+Apply the database migration. Run `supabase/migrations/0001_auth_rls.sql` in the
+Supabase SQL editor, or push it with the Supabase CLI:
+
+```bash
+supabase db push
+```
+
+This adds a `user_id` column to the `trades` table and enables row-level security
+so each user only sees their own trades.
+
+Run the dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run dev     # start the dev server
+npm run build   # production build
+npm run start   # serve the production build
+npm run lint    # run eslint
+npm run test    # run vitest
+```
 
-## Learn More
+## Project Structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+app/
+  (dashboard)/        overview, chart, journal, calculator, analyzer, statistics, profile
+  api/                price, chart, analyze API routes
+  login/ signup/      auth pages
+  auth/callback/      Supabase auth callback
+components/           feature components (overview, chart, journal, etc.) + shadcn ui
+lib/                  calculator, indicators, metrics, queries, supabase clients, utils
+providers/            React Query provider
+supabase/migrations/  SQL migrations
+docs/                 plans and design specs
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## API Routes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `GET /api/price` — latest XAUUSD price.
+- `GET /api/chart` — OHLCV bars for a given interval (4h is aggregated from 1h).
+- `POST /api/analyze` — streams AI trade analysis from Gemini.
 
-## Deploy on Vercel
+## Notes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- All monetary values are in USD. Prices shown in XAUUSD format (2 decimals), lot sizes to 2 decimals.
+- Dark mode only, gold-accented design. See `CLAUDE.md` for the full design system.
+- Never commit API keys. Use `.env.local`.
