@@ -1,29 +1,23 @@
 import { NextRequest } from 'next/server'
 import { ApiError, GoogleGenAI } from '@google/genai'
+import { openTextStream } from '../../../lib/text-stream'
 
 const DEFAULT_MODEL = 'gemini-3.8-flash'
 const FALLBACK_MODEL = 'gemini-3.5-flash-lite'
-const START_TIMEOUT_MS = 25_000
+const TEXT_TIMEOUT_MS = 25_000
 const MAX_CONTEXT = 8000
 
-// Aborts if the model has not started answering in time.
-async function startStream(ai: GoogleGenAI, model: string, contents: string, signal: AbortSignal) {
-  const timeout = new AbortController()
-  const timer = setTimeout(() => timeout.abort(), START_TIMEOUT_MS)
-  try {
-    return await ai.models.generateContentStream({
-      model,
-      contents,
-      config: { abortSignal: AbortSignal.any([signal, timeout.signal]) },
-    })
-  } finally {
-    clearTimeout(timer)
-  }
+function startStream(ai: GoogleGenAI, model: string, contents: string, client: AbortSignal) {
+  return openTextStream(
+    abortSignal => ai.models.generateContentStream({ model, contents, config: { abortSignal } }),
+    client,
+    TEXT_TIMEOUT_MS,
+  )
 }
 
 function isBusy(err: unknown): boolean {
   if (err instanceof ApiError) return err.status === 503
-  return err instanceof Error && err.name === 'AbortError'
+  return err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')
 }
 
 function errorMessage(err: unknown): string {
@@ -63,9 +57,7 @@ export async function POST(req: NextRequest) {
     const readable = new ReadableStream({
       async start(controller) {
         try {
-          for await (const chunk of stream) {
-            if (chunk.text) controller.enqueue(encoder.encode(chunk.text))
-          }
+          for await (const text of stream) controller.enqueue(encoder.encode(text))
           controller.close()
         } catch (err) {
           console.error('Gemini stream failed', err)
