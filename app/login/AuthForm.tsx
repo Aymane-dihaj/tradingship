@@ -3,6 +3,7 @@ import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { loginAction, signupAction } from './actions'
+import { Logo } from '../../components/brand/Logo'
 import { createClient } from '../../lib/supabase/client'
 
 interface Props {
@@ -47,8 +48,8 @@ export function AuthForm({ mode }: Props) {
     <div className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-[380px] bg-[#161616] border border-[#2A2A2A] rounded-[10px] p-[24px]">
         <div className="mb-6">
-          <span className="text-[18px] font-medium text-[#D4A843]">Tradingship</span>
-          <p className="text-[13px] text-[#888] mt-1">
+          <Logo size={30} />
+          <p className="text-[13px] text-[#888] mt-3">
             {mode === 'login' ? 'Sign in to your account' : 'Create an account'}
           </p>
         </div>
