@@ -71,9 +71,16 @@ supabase db push --remote
   `0000` because it is older than the last applied migration.
 
 If `0001` stops because `user_id` contains null values, your table has trades without an
-owner. In the SQL editor, run `0002_drop_anon_policy.sql` if you have not yet, then step 1
-of `0001_auth_rls.sql`, then step 2 with your user UUID from the Auth dashboard. Its delete
-option removes those trades for good. Then run the remaining migrations again.
+owner. Do this in the SQL editor:
+
+1. Run `0002_drop_anon_policy.sql` if you have not yet. The trades are then hidden from everyone.
+2. Run step 1 of `0001_auth_rls.sql`.
+3. Find out whose trades they are. Whoever you assign a trade to can read and edit it.
+   - All yours, and you are sure: run the claim in step 2 with your user UUID from the Auth dashboard.
+   - Several people's: assign each trade by its `id`, only where you know the owner.
+   - Unknown: stop here. The trades stay hidden until you find the owner. The delete in step 2
+     removes them for good.
+4. When no trade is left without an owner, run the remaining migrations again.
 
 Run the dev server:
 
