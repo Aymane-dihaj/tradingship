@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTransition } from 'react'
 import { BarChart2, BookOpen, Brain, Calculator, Home, LogOut, TrendingUp, User } from 'lucide-react'
+import { Logo } from '../brand/Logo'
 import { logoutAction } from '../../app/login/actions'
 
 const NAV = [
@@ -26,7 +27,7 @@ export function Sidebar({ email }: Props) {
   return (
     <aside className="w-[220px] flex-shrink-0 flex flex-col bg-[#161616] border-r border-[#2A2A2A] h-full">
       <div className="px-[18px] py-4 border-b border-[#222]">
-        <span className="text-[16px] font-medium text-[#D4A843]">Tradingship</span>
+        <Logo />
       </div>
       <nav className="flex flex-col pt-2 flex-1">
         <p className="px-[18px] py-2 text-[11px] font-medium text-[#555] uppercase tracking-widest">Navigation</p>

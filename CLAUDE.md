@@ -41,6 +41,14 @@ No decorative elements. Every pixel earns its place. Dark mode first.
 
 ---
 
+## Logo
+- Mark: a T that doubles as an anchor. Use `components/brand/Logo.tsx`, never redraw it.
+- Name: "Tradingship" in JetBrains Mono, uppercase, letter-spacing 0.16em.
+- Color: gold #D4A843 on dark backgrounds only.
+- Icons: `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`. Change all three together.
+
+---
+
 ## Color Palette
 
 ### Base
