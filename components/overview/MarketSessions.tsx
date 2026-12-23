@@ -1,43 +1,23 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useSyncExternalStore } from 'react'
+import { DISPLAY_TZ, isWeekend, minutesIn, sessionWindow, type SessionWindow } from '../../lib/sessions'
 
-interface Session {
+interface Session extends SessionWindow {
   name: string
-  openMin: number
-  closeMin: number
   color: string
-  label: string
 }
 
-// Only London and New York — the two sessions that drive XAUUSD volatility.
-// All times in Morocco time (UTC+1 / Africa/Casablanca).
-// London  08:00-17:00 UTC -> 09:00-18:00 Morocco
-// New York 13:00-22:00 UTC -> 14:00-23:00 Morocco
-// Overlap: 14:00-18:00 Morocco (London/NY overlap — peak gold volatility)
-const SESSIONS: Session[] = [
-  { name: 'London',   label: 'LON', openMin: 9 * 60,  closeMin: 18 * 60, color: '#D4A843' },
-  { name: 'New York', label: 'NY',  openMin: 14 * 60, closeMin: 23 * 60, color: '#22C55E' },
+// Only London and New York, the two sessions that drive XAUUSD volatility.
+const CITIES = [
+  { name: 'London',   timeZone: 'Europe/London',    color: '#D4A843' },
+  { name: 'New York', timeZone: 'America/New_York', color: '#22C55E' },
 ]
 
-const OVERLAP = { openMin: 14 * 60, closeMin: 18 * 60 }
 const TOTAL_MINS = 1440
-
-function getMoroccoMinutes(): number {
-  const parts = new Intl.DateTimeFormat('en', {
-    timeZone: 'Africa/Casablanca',
-    hour: 'numeric',
-    minute: 'numeric',
-    hour12: false,
-    hourCycle: 'h23',
-  }).formatToParts(new Date())
-  const h = parseInt(parts.find(p => p.type === 'hour')?.value ?? '0')
-  const m = parseInt(parts.find(p => p.type === 'minute')?.value ?? '0')
-  return (h % 24) * 60 + m
-}
 
 function getMoroccoTimeStr(): string {
   return new Intl.DateTimeFormat('en', {
-    timeZone: 'Africa/Casablanca',
+    timeZone: DISPLAY_TZ,
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -48,22 +28,16 @@ function getMoroccoTimeStr(): string {
 
 function getMoroccoDateStr(): string {
   return new Intl.DateTimeFormat('en', {
-    timeZone: 'Africa/Casablanca',
+    timeZone: DISPLAY_TZ,
     weekday: 'short',
     day: 'numeric',
     month: 'short',
   }).format(new Date())
 }
 
-function isOpen(session: Session, currentMin: number): boolean {
-  if (session.openMin < session.closeMin) {
-    return currentMin >= session.openMin && currentMin < session.closeMin
-  }
-  return currentMin >= session.openMin || currentMin < session.closeMin
-}
-
-function isOverlap(currentMin: number): boolean {
-  return currentMin >= OVERLAP.openMin && currentMin < OVERLAP.closeMin
+function subscribeToClock(onTick: () => void): () => void {
+  const id = setInterval(onTick, 1000)
+  return () => clearInterval(id)
 }
 
 function fmtMin(min: number): string {
@@ -80,25 +54,22 @@ const HOUR_LABELS = [
 ]
 
 export function MarketSessions() {
-  const [mounted, setMounted] = useState(false)
-  const [currentMin, setCurrentMin] = useState(0)
-  const [timeStr, setTimeStr] = useState('')
-  const [dateStr, setDateStr] = useState('')
+  // Null until mounted, so server and client markup match.
+  const now = useSyncExternalStore(subscribeToClock, getMoroccoTimeStr, () => null)
+  const mounted = now !== null
+  const timeStr = now ?? ''
+  const dateStr = mounted ? getMoroccoDateStr() : ''
+  const date = new Date()
+  const currentMin = mounted ? minutesIn(DISPLAY_TZ, date) : 0
+  const closed = !mounted || isWeekend(date)
 
-  useEffect(() => {
-    setMounted(true)
-    setCurrentMin(getMoroccoMinutes())
-    setTimeStr(getMoroccoTimeStr())
-    setDateStr(getMoroccoDateStr())
-    const id = setInterval(() => {
-      setCurrentMin(getMoroccoMinutes())
-      setTimeStr(getMoroccoTimeStr())
-      setDateStr(getMoroccoDateStr())
-    }, 1000)
-    return () => clearInterval(id)
-  }, [])
-
-  const overlapActive = isOverlap(currentMin)
+  const sessions: Session[] = CITIES.map(c => ({ ...c, ...sessionWindow(c.timeZone, date) }))
+  const overlap: SessionWindow = {
+    openMin: Math.max(...sessions.map(s => s.openMin)),
+    closeMin: Math.min(...sessions.map(s => s.closeMin)),
+  }
+  const isOpen = (w: SessionWindow) => !closed && currentMin >= w.openMin && currentMin < w.closeMin
+  const overlapActive = isOpen(overlap)
 
   return (
     <div className="bg-[#161616] border border-[#2A2A2A] rounded-[10px] p-[16px_18px] mt-4">
@@ -114,7 +85,7 @@ export function MarketSessions() {
 
       {/* Session name labels above bar */}
       <div className="relative h-4 mb-1">
-        {SESSIONS.map(s => {
+        {sessions.map(s => {
           const mid = (s.openMin + s.closeMin) / 2
           return (
             <span
@@ -129,7 +100,7 @@ export function MarketSessions() {
         <span
           className="absolute text-[10px] font-medium -translate-x-1/2"
           style={{
-            left: `${((OVERLAP.openMin + OVERLAP.closeMin) / 2 / TOTAL_MINS) * 100}%`,
+            left: `${((overlap.openMin + overlap.closeMin) / 2 / TOTAL_MINS) * 100}%`,
             color: overlapActive ? '#F0F0F0' : '#555',
           }}
         >
@@ -140,7 +111,7 @@ export function MarketSessions() {
       {/* 24h timeline bar */}
       <div className="relative h-8 bg-[#1E1E1E] rounded-md overflow-hidden">
         {/* Session segments */}
-        {SESSIONS.map(s => (
+        {sessions.map(s => (
           <div
             key={s.name}
             className="absolute top-0 h-full"
@@ -148,7 +119,7 @@ export function MarketSessions() {
               left: `${(s.openMin / TOTAL_MINS) * 100}%`,
               width: `${((s.closeMin - s.openMin) / TOTAL_MINS) * 100}%`,
               background: s.color,
-              opacity: isOpen(s, currentMin) ? 0.55 : 0.15,
+              opacity: isOpen(s) ? 0.55 : 0.15,
             }}
           />
         ))}
@@ -157,8 +128,8 @@ export function MarketSessions() {
         <div
           className="absolute top-0 h-full"
           style={{
-            left: `${(OVERLAP.openMin / TOTAL_MINS) * 100}%`,
-            width: `${((OVERLAP.closeMin - OVERLAP.openMin) / TOTAL_MINS) * 100}%`,
+            left: `${(overlap.openMin / TOTAL_MINS) * 100}%`,
+            width: `${((overlap.closeMin - overlap.openMin) / TOTAL_MINS) * 100}%`,
             background: '#F0F0F0',
             opacity: overlapActive ? 0.18 : 0.06,
           }}
@@ -189,8 +160,8 @@ export function MarketSessions() {
 
       {/* Session rows */}
       <div>
-        {SESSIONS.map(s => {
-          const open = isOpen(s, currentMin)
+        {sessions.map(s => {
+          const open = isOpen(s)
           return (
             <div
               key={s.name}
@@ -226,7 +197,7 @@ export function MarketSessions() {
           </div>
           <div className="flex items-center gap-3">
             <span className="font-['JetBrains_Mono',monospace] text-[12px] text-[#555]">
-              {fmtMin(OVERLAP.openMin)} – {fmtMin(OVERLAP.closeMin)}
+              {fmtMin(overlap.openMin)} – {fmtMin(overlap.closeMin)}
             </span>
             <span
               className="text-[10px] font-medium px-[7px] py-[2px] rounded-[4px]"

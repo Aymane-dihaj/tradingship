@@ -16,7 +16,7 @@ Formatting
 Output sounds human. Never AI-generated. Never use em-dashes or replacement hyphens. Avoid parenthetical clauses entirely. Hyphens map to standard grammar only.
 
 ## Stack
-Nextjs  + Tailwind CSS + shadcn + reactQuery tanstack + api twelvedata + ai api (custom ask later)
+Nextjs  + Tailwind CSS + shadcn + reactQuery tanstack + Supabase + yahoo-finance2 (gold futures GC=F) + Gemini
 
 ## What this app is
 A personal trading dashboard for XAUUSD CFD day trading.

@@ -3,6 +3,15 @@ import { Topbar } from '../../../components/layout/Topbar'
 import { createClient } from '../../../lib/supabase/server'
 import { ChangeEmailForm, ChangePasswordForm, ProfileInfoForm } from './ProfileForms'
 
+function Card({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-[#161616] border border-[#2A2A2A] rounded-[10px] p-[16px_18px]">
+      <p className="text-[11px] font-medium text-[#555] uppercase tracking-widest mb-3">{title}</p>
+      {children}
+    </div>
+  )
+}
+
 export default async function ProfilePage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -14,13 +23,6 @@ export default async function ProfilePage() {
   const provider = user.app_metadata?.provider ?? 'email'
   const created = user.created_at ? new Date(user.created_at).toLocaleDateString() : '—'
   const lastSignIn = user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleString() : '—'
-
-  const Card = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <div className="bg-[#161616] border border-[#2A2A2A] rounded-[10px] p-[16px_18px]">
-      <p className="text-[11px] font-medium text-[#555] uppercase tracking-widest mb-3">{title}</p>
-      {children}
-    </div>
-  )
 
   return (
     <div>

@@ -6,12 +6,6 @@ const inputCls = "w-full bg-[#1E1E1E] border border-[#2A2A2A] rounded-[6px] px-[
 const labelCls = "block text-[11px] text-[#555] uppercase tracking-widest mb-1"
 const buttonCls = "bg-[#D4A843] text-[#0A0800] rounded-[6px] px-4 py-2 text-[13px] font-medium hover:bg-[#F5C842] transition-colors cursor-pointer disabled:opacity-50"
 
-interface Props {
-  email: string
-  fullName: string
-  avatarUrl: string
-}
-
 type Status = { kind: 'idle' } | { kind: 'error'; msg: string } | { kind: 'success'; msg: string }
 
 function StatusBanner({ status }: { status: Status }) {
@@ -103,14 +97,15 @@ export function ChangePasswordForm() {
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const fd = new FormData(e.currentTarget)
+    const form = e.currentTarget
+    const fd = new FormData(form)
     setStatus({ kind: 'idle' })
     startTransition(async () => {
       const res = await changePasswordAction(fd)
       if (res?.error) setStatus({ kind: 'error', msg: res.error })
       else if (res?.success) {
         setStatus({ kind: 'success', msg: res.success })
-        e.currentTarget?.reset()
+        form.reset()
       }
     })
   }

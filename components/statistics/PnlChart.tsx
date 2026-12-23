@@ -4,11 +4,11 @@ import type { Trade } from '../../types'
 
 export function PnlChart({ trades }: { trades: Trade[] }) {
   const sorted = [...trades].sort((a, b) => a.date.localeCompare(b.date))
-  let cumulative = 0
-  const data = sorted.map(t => {
-    cumulative += Number(t.pnl)
-    return { date: t.date, pnl: parseFloat(cumulative.toFixed(2)) }
-  })
+  const data = sorted.reduce<{ date: string; pnl: number }[]>((acc, t) => {
+    const previous = acc.at(-1)?.pnl ?? 0
+    acc.push({ date: t.date, pnl: parseFloat((previous + Number(t.pnl)).toFixed(2)) })
+    return acc
+  }, [])
 
   return (
     <div className="bg-[#161616] border border-[#2A2A2A] rounded-[10px] p-[16px_18px]">
