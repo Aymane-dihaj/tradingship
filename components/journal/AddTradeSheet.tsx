@@ -23,6 +23,7 @@ const labelCls = "block text-[11px] text-[#555] uppercase tracking-widest mb-1"
 export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
   const [form, setForm] = useState(EMPTY)
   const add = useAddTrade()
+  const [showError, setShowError] = useState(false)
 
   function set(key: string, value: string) {
     setForm(f => ({ ...f, [key]: value }))
@@ -51,15 +52,16 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
     try {
       await add.mutateAsync(trade)
     } catch {
-      return // The form shows add.error and keeps the input.
+      setShowError(true)
+      return // Keep the input, so the user can try again.
     }
     setForm(EMPTY)
     onClose()
   }
 
   function close() {
-    // Clear an old error, but keep a running save, so it cannot be sent twice.
-    if (!add.isPending) add.reset()
+    // Hide the error, but never reset the save: a running one could be sent twice.
+    setShowError(false)
     onClose()
   }
 
@@ -156,7 +158,7 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
             <textarea className={`${inputCls} resize-none h-16`} value={form.notes} onChange={e => set('notes', e.target.value)} />
           </div>
 
-          {add.isError && (
+          {showError && add.isError && (
             <p role="alert" className="text-[13px] text-[#EF4444]">
               Could not save the trade: {add.error.message}
             </p>
