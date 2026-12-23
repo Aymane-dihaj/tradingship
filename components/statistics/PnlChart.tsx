@@ -1,9 +1,10 @@
 'use client'
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
+import { sortByTime } from '../../lib/stats'
 import type { Trade } from '../../types'
 
 export function PnlChart({ trades }: { trades: Trade[] }) {
-  const sorted = [...trades].sort((a, b) => a.date.localeCompare(b.date))
+  const sorted = sortByTime(trades)
   const data = sorted.reduce<{ date: string; pnl: number }[]>((acc, t) => {
     const previous = acc.at(-1)?.pnl ?? 0
     acc.push({ date: t.date, pnl: parseFloat((previous + Number(t.pnl)).toFixed(2)) })

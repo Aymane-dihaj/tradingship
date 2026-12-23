@@ -3,9 +3,9 @@ import type { Trade } from '../../types'
 
 const HEADERS = ['Date', 'Dir', 'Entry', 'SL', 'TP', 'Lots', 'P&L', 'RR', 'Notes', '']
 
-export function TradeTable({ trades }: { trades: Trade[] }) {
+export function TradeTable({ trades, onEdit }: { trades: Trade[]; onEdit: (trade: Trade) => void }) {
   if (trades.length === 0) {
-    return <p className="text-[13px] text-[#555] py-8 text-center">No trades yet. Add your first trade.</p>
+    return <p className="text-[13px] text-[#555] py-8 text-center">No trades to show.</p>
   }
   return (
     <div className="overflow-x-auto">
@@ -18,7 +18,7 @@ export function TradeTable({ trades }: { trades: Trade[] }) {
           </tr>
         </thead>
         <tbody>
-          {trades.map(t => <TradeRow key={t.id} trade={t} />)}
+          {trades.map(t => <TradeRow key={t.id} trade={t} onEdit={onEdit} />)}
         </tbody>
       </table>
     </div>

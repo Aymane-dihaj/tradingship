@@ -40,7 +40,7 @@ export default function OverviewPage() {
               sub="all time"
             />
             <MetricCard
-              label="Balance"
+              label="Net P&L"
               value={`${m.balance >= 0 ? '+' : '-'}$${Math.abs(m.balance).toFixed(2)}`}
               sub={`${m.wins}W / ${m.losses}L`}
               valueColor={m.balance > 0 ? '#22C55E' : m.balance < 0 ? '#EF4444' : '#F0F0F0'}

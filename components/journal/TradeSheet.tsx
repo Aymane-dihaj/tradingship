@@ -1,11 +1,12 @@
 'use client'
 import { useState } from 'react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../ui/sheet'
-import { useAddTrade } from '../../lib/queries'
+import { useAddTrade, useUpdateTrade } from '../../lib/queries'
 import { deriveTrade, type Outcome } from '../../lib/trade-form'
 import type { Trade } from '../../types'
 
-interface AddTradeSheetProps {
+interface TradeSheetProps {
+  trade?: Trade | null // Set to edit an existing trade.
   open: boolean
   onClose: () => void
 }
@@ -20,9 +21,20 @@ const EMPTY = {
 const inputCls = "w-full bg-[#1E1E1E] border border-[#2A2A2A] rounded-[6px] px-[10px] py-[7px] text-[13px] text-[#F0F0F0] outline-none focus:border-[#D4A843]"
 const labelCls = "block text-[11px] text-[#555] uppercase tracking-widest mb-1"
 
-export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
-  const [form, setForm] = useState(EMPTY)
+// Edits start as manual P&L, so the saved result is never recalculated by surprise.
+function toForm(t: Trade): typeof EMPTY {
+  return {
+    date: t.date, direction: t.direction, outcome: 'MANUAL',
+    entry: String(t.entry), sl: String(t.sl), tp: String(t.tp),
+    lot_size: String(t.lot_size), pnl: String(t.pnl), notes: t.notes ?? '',
+  }
+}
+
+export function TradeSheet({ trade: editing, open, onClose }: TradeSheetProps) {
+  const [form, setForm] = useState(() => editing ? toForm(editing) : EMPTY)
   const add = useAddTrade()
+  const update = useUpdateTrade()
+  const save = editing ? update : add
   const [showError, setShowError] = useState(false)
 
   function set(key: string, value: string) {
@@ -50,7 +62,8 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
       notes: form.notes || null,
     }
     try {
-      await add.mutateAsync(trade)
+      if (editing) await update.mutateAsync({ id: editing.id, ...trade })
+      else await add.mutateAsync(trade)
     } catch {
       setShowError(true)
       return // Keep the input, so the user can try again.
@@ -80,7 +93,7 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
     <Sheet open={open} onOpenChange={v => !v && close()}>
       <SheetContent className="bg-[#161616] border-[#2A2A2A] text-[#F0F0F0] min-w-[580px]!">
         <SheetHeader>
-          <SheetTitle className="text-[#F0F0F0]">Add Trade</SheetTitle>
+          <SheetTitle className="text-[#F0F0F0]">{editing ? 'Edit Trade' : 'Add Trade'}</SheetTitle>
         </SheetHeader>
         <form onSubmit={submit} className="flex flex-col gap-4 mt-6 px-6 py-3 overflow-y-auto max-h-[calc(100vh-100px)]">
           <div>
@@ -158,18 +171,18 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
             <textarea className={`${inputCls} resize-none h-16`} value={form.notes} onChange={e => set('notes', e.target.value)} />
           </div>
 
-          {showError && add.isError && (
+          {showError && save.isError && (
             <p role="alert" className="text-[13px] text-[#EF4444]">
-              Could not save the trade: {add.error.message}
+              Could not save the trade: {save.error.message}
             </p>
           )}
 
           <button
             type="submit"
-            disabled={add.isPending}
+            disabled={save.isPending}
             className="bg-[#D4A843] text-[#0A0800] rounded-[6px] py-2 text-[13px] font-medium hover:bg-[#F5C842] transition-colors cursor-pointer disabled:opacity-50"
           >
-            {add.isPending ? 'Adding…' : 'Add Trade'}
+            {save.isPending ? 'Saving…' : editing ? 'Save Changes' : 'Add Trade'}
           </button>
         </form>
       </SheetContent>
