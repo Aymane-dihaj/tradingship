@@ -5,8 +5,8 @@ price, charts, trades, risk, statistics, and AI-assisted setup analysis.
 
 ## Features
 
-- **Overview** — live XAUUSD price, key metrics, and market session times (London / NY).
-- **Live Chart** — candlestick charts with timeframes (1m, 5m, 15m, 1h, 4h, 1d), RSI and volume panels, indicator toggles.
+- **Overview** — live gold futures price, key metrics, and market session times (London / NY).
+- **Live Chart** — candlestick charts with timeframes (1m, 5m, 15m, 1h, 4h, 1d), EMA 21, RSI and volume toggles.
 - **Trade Journal** — log long/short trades, view them in a table, per-user via Supabase auth + RLS.
 - **Risk Calculator** — position sizing and risk based on entry, stop, and account balance.
 - **AI Analyzer** — streams setup analysis (bias, entry, SL, TP, risks) from Google Gemini.
@@ -45,17 +45,20 @@ Create a `.env.local` in the project root:
 NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 GEMINI_API_KEY=your-gemini-api-key
+# Optional. Defaults to gemini-3.8-flash. Falls back to gemini-3.5-flash-lite when busy.
+# GEMINI_MODEL=gemini-3.8-flash
 ```
 
-Apply the database migration. Run `supabase/migrations/0001_auth_rls.sql` in the
-Supabase SQL editor, or push it with the Supabase CLI:
+Apply the database migrations. Run the files in `supabase/migrations/` in order in
+the Supabase SQL editor, or push them with the Supabase CLI:
 
 ```bash
 supabase db push
 ```
 
-This adds a `user_id` column to the `trades` table and enables row-level security
-so each user only sees their own trades.
+This creates the `trades` table, links each trade to a user, and enables row-level
+security so each user only sees their own trades. If the table already has rows,
+read step 2 in `0001_auth_rls.sql` first.
 
 Run the dev server:
 
@@ -92,7 +95,7 @@ docs/                 plans and design specs
 
 ## API Routes
 
-- `GET /api/price` — latest XAUUSD price.
+- `GET /api/price` — latest gold futures price (`GC=F`).
 - `GET /api/chart` — OHLCV bars for a given interval (4h is aggregated from 1h).
 - `POST /api/analyze` — streams AI trade analysis from Gemini.
 
@@ -100,4 +103,5 @@ docs/                 plans and design specs
 
 - All monetary values are in USD. Prices shown in XAUUSD format (2 decimals), lot sizes to 2 decimals.
 - Dark mode only, gold-accented design. See `CLAUDE.md` for the full design system.
+- Prices come from COMEX gold futures, not XAUUSD spot. They differ from broker prices by several dollars. Do not copy entries or stops from the chart.
 - Never commit API keys. Use `.env.local`.

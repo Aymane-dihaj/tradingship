@@ -1,7 +1,8 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '../ui/sheet'
 import { useAddTrade } from '../../lib/queries'
+import { deriveTrade, type Outcome } from '../../lib/trade-form'
 import type { Trade } from '../../types'
 
 interface AddTradeSheetProps {
@@ -9,13 +10,11 @@ interface AddTradeSheetProps {
   onClose: () => void
 }
 
-type Outcome = 'TP' | 'SL' | 'BE' | 'MANUAL'
-
 const EMPTY = {
   date: '',
   direction: 'LONG' as 'LONG' | 'SHORT',
   outcome: 'TP' as Outcome,
-  entry: '', sl: '', tp: '', lot_size: '', pnl: '', rr: '', notes: '',
+  entry: '', sl: '', tp: '', lot_size: '', pnl: '', notes: '',
 }
 
 const inputCls = "w-full bg-[#1E1E1E] border border-[#2A2A2A] rounded-[6px] px-[10px] py-[7px] text-[13px] text-[#F0F0F0] outline-none focus:border-[#D4A843]"
@@ -29,29 +28,12 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
     setForm(f => ({ ...f, [key]: value }))
   }
 
-  // Auto-derive P&L (from outcome) and R:R (planned).
-  // 1 lot XAUUSD = 100 oz, so $1 price move = $100 per lot.
-  useEffect(() => {
-    const entry = parseFloat(form.entry)
-    const sl = parseFloat(form.sl)
-    const tp = parseFloat(form.tp)
-    const lot = parseFloat(form.lot_size)
-    if (![entry, sl, tp, lot].every(Number.isFinite)) return
+  const { pnl, rr } = deriveTrade(form)
 
-    const dir = form.direction === 'LONG' ? 1 : -1
-    const risk = Math.abs(entry - sl)
-    const reward = Math.abs(tp - entry)
-    const rr = risk > 0 ? reward / risk : 0
-
-    setForm(f => {
-      let pnl = f.pnl
-      if (f.outcome === 'TP')      pnl = ((tp - entry) * dir * lot * 100).toFixed(2)
-      else if (f.outcome === 'SL') pnl = ((sl - entry) * dir * lot * 100).toFixed(2)
-      else if (f.outcome === 'BE') pnl = '0.00'
-      // MANUAL leaves pnl untouched.
-      return { ...f, pnl, rr: rr.toFixed(2) }
-    })
-  }, [form.entry, form.sl, form.tp, form.lot_size, form.direction, form.outcome])
+  // Start manual P&L from the value already on screen.
+  function setOutcome(outcome: Outcome) {
+    setForm(f => ({ ...f, outcome, pnl: deriveTrade(f).pnl }))
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -62,11 +44,15 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
       sl: parseFloat(form.sl),
       tp: parseFloat(form.tp),
       lot_size: parseFloat(form.lot_size),
-      pnl: parseFloat(form.pnl),
-      rr: parseFloat(form.rr),
+      pnl: parseFloat(pnl),
+      rr: parseFloat(rr),
       notes: form.notes || null,
     }
-    await add.mutateAsync(trade)
+    try {
+      await add.mutateAsync(trade)
+    } catch {
+      return // The form shows add.error and keeps the input.
+    }
     setForm(EMPTY)
     onClose()
   }
@@ -79,7 +65,7 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
     set('date', `${yyyy}-${mm}-${dd}`)
   }
 
-  const pnlNum = parseFloat(form.pnl)
+  const pnlNum = parseFloat(pnl)
   const pnlColor = !Number.isFinite(pnlNum) ? '#F0F0F0' : pnlNum > 0 ? '#22C55E' : pnlNum < 0 ? '#EF4444' : '#888'
 
   return (
@@ -111,7 +97,7 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
             </div>
             <div>
               <label className={labelCls}>Outcome</label>
-              <select className={inputCls} value={form.outcome} onChange={e => set('outcome', e.target.value)}>
+              <select className={inputCls} value={form.outcome} onChange={e => setOutcome(e.target.value as Outcome)}>
                 <option value="TP">TP hit (win)</option>
                 <option value="SL">SL hit (loss)</option>
                 <option value="BE">Breakeven</option>
@@ -141,7 +127,7 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
                 type="number" step="any"
                 className={inputCls}
                 style={{ color: pnlColor }}
-                value={form.pnl}
+                value={pnl}
                 onChange={e => set('pnl', e.target.value)}
                 readOnly={form.outcome !== 'MANUAL'}
                 required
@@ -152,8 +138,7 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
               <input
                 type="number" step="any"
                 className={inputCls}
-                value={form.rr}
-                onChange={e => set('rr', e.target.value)}
+                value={rr}
                 readOnly
                 required
               />
@@ -164,6 +149,12 @@ export function AddTradeSheet({ open, onClose }: AddTradeSheetProps) {
             <label className={labelCls}>Notes</label>
             <textarea className={`${inputCls} resize-none h-16`} value={form.notes} onChange={e => set('notes', e.target.value)} />
           </div>
+
+          {add.isError && (
+            <p role="alert" className="text-[13px] text-[#EF4444]">
+              Could not save the trade: {add.error.message}
+            </p>
+          )}
 
           <button
             type="submit"
