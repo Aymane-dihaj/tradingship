@@ -35,6 +35,7 @@ export function TradeSheet({ trade: editing, open, onClose }: TradeSheetProps) {
   const add = useAddTrade()
   const update = useUpdateTrade()
   const save = editing ? update : add
+  const [showError, setShowError] = useState(false)
 
   function set(key: string, value: string) {
     setForm(f => ({ ...f, [key]: value }))
@@ -64,15 +65,16 @@ export function TradeSheet({ trade: editing, open, onClose }: TradeSheetProps) {
       if (editing) await update.mutateAsync({ id: editing.id, ...trade })
       else await add.mutateAsync(trade)
     } catch {
-      return // The form shows save.error and keeps the input.
+      setShowError(true)
+      return // Keep the input, so the user can try again.
     }
     setForm(EMPTY)
     onClose()
   }
 
   function close() {
-    // Clear an old error, but keep a running save, so it cannot be sent twice.
-    if (!save.isPending) save.reset()
+    // Hide the error, but never reset the save: a running one could be sent twice.
+    setShowError(false)
     onClose()
   }
 
@@ -169,7 +171,7 @@ export function TradeSheet({ trade: editing, open, onClose }: TradeSheetProps) {
             <textarea className={`${inputCls} resize-none h-16`} value={form.notes} onChange={e => set('notes', e.target.value)} />
           </div>
 
-          {save.isError && (
+          {showError && save.isError && (
             <p role="alert" className="text-[13px] text-[#EF4444]">
               Could not save the trade: {save.error.message}
             </p>
