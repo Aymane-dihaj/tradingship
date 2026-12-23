@@ -3,6 +3,8 @@ import { Topbar } from '../../../components/layout/Topbar'
 import { PnlChart } from '../../../components/statistics/PnlChart'
 import { WinLossChart } from '../../../components/statistics/WinLossChart'
 import { DirectionChart } from '../../../components/statistics/DirectionChart'
+import { StatsGrid } from '../../../components/statistics/StatsGrid'
+import { PnlCalendar } from '../../../components/statistics/PnlCalendar'
 import { useTrades } from '../../../lib/queries'
 
 export default function StatisticsPage() {
@@ -22,6 +24,8 @@ export default function StatisticsPage() {
           <p className="text-[13px] text-[#555] py-8 text-center">Add trades to see statistics.</p>
         ) : (
           <>
+            <StatsGrid trades={trades} />
+            <PnlCalendar trades={trades} />
             <PnlChart trades={trades} />
             <WinLossChart trades={trades} />
             <DirectionChart trades={trades} />

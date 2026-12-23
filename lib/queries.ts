@@ -10,6 +10,7 @@ export function useTrades() {
         .from('trades')
         .select('*')
         .order('date', { ascending: false })
+        .order('created_at', { ascending: false })
       if (error) throw error
       return data as Trade[]
     },
@@ -24,6 +25,19 @@ export function useAddTrade() {
       if (!user) throw new Error('Not authenticated')
       const { error } = await supabase.from('trades').insert({ ...trade, user_id: user.id })
       if (error) throw error
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['trades'] }),
+  })
+}
+
+export function useUpdateTrade() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...trade }: Omit<Trade, 'created_at'>) => {
+      // select() reports a trade that is gone instead of silently doing nothing.
+      const { data, error } = await supabase.from('trades').update(trade).eq('id', id).select('id')
+      if (error) throw error
+      if (data.length === 0) throw new Error('This trade no longer exists.')
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['trades'] }),
   })

@@ -7,10 +7,10 @@ price, charts, trades, risk, statistics, and AI-assisted setup analysis.
 
 - **Overview** — live gold futures price, key metrics, and market session times (London / NY).
 - **Live Chart** — candlestick charts with timeframes (1m, 5m, 15m, 1h, 4h, 1d), EMA 21, RSI and volume toggles.
-- **Trade Journal** — log long/short trades, view them in a table, per-user via Supabase auth + RLS.
-- **Risk Calculator** — position sizing and risk based on entry, stop, and account balance.
+- **Trade Journal** — add, edit and delete trades, filter them, export to CSV, per-user via Supabase auth + RLS.
+- **Risk Calculator** — position sizing and risk based on entry, stop, and account balance. Rounds lots down so risk is never exceeded.
 - **AI Analyzer** — streams setup analysis (bias, entry, SL, TP, risks) from Google Gemini.
-- **Statistics** — P&L, win/loss, and direction breakdown charts.
+- **Statistics** — profit factor, expectancy, drawdown, streak, P&L calendar and charts.
 
 ## Stack
 
@@ -47,6 +47,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 GEMINI_API_KEY=your-gemini-api-key
 # Optional. Defaults to gemini-3.8-flash. Falls back to gemini-3.5-flash-lite when busy.
 # GEMINI_MODEL=gemini-3.8-flash
+# Optional. Shows the Google button. Enable the provider in Supabase first.
+# NEXT_PUBLIC_GOOGLE_LOGIN=true
 ```
 
 Apply the database migrations. Run the files in `supabase/migrations/` in order in
