@@ -54,6 +54,10 @@ GEMINI_API_KEY=your-gemini-api-key
 Apply the database migrations. They create the `trades` table, link each trade to a
 user, and enable row-level security so each user only sees their own trades.
 
+**If the `trades` table already exists**, first run `0002_drop_anon_policy.sql` in the
+Supabase SQL editor. It closes public access before anything else can fail, and it is
+safe to rerun. Skip this on a new project, where the table does not exist yet.
+
 Run every file in `supabase/migrations/` in order in the Supabase SQL editor, or push
 them to your hosted project with the Supabase CLI:
 
@@ -67,8 +71,8 @@ supabase db push --remote
   `0000` because it is older than the last applied migration.
 
 If `0001` stops because `user_id` contains null values, your table has trades without an
-owner. Public access is already closed by `0000`. In the SQL editor, run step 1 of
-`0001_auth_rls.sql`, then step 2 with your user UUID from the Auth dashboard. Its delete
+owner. In the SQL editor, run `0002_drop_anon_policy.sql` if you have not yet, then step 1
+of `0001_auth_rls.sql`, then step 2 with your user UUID from the Auth dashboard. Its delete
 option removes those trades for good. Then run the remaining migrations again.
 
 Run the dev server:
