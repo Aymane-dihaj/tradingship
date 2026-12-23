@@ -12,14 +12,15 @@ export async function openTextStream(
   function withLimit<T>(work: () => Promise<T>): Promise<T> {
     return new Promise<T>((resolve, reject) => {
       if (signal.aborted) return reject(signal.reason)
-      const onAbort = () => reject(signal.reason)
-      signal.addEventListener('abort', onAbort, { once: true })
       const timer = setTimeout(
         () => timeout.abort(new DOMException('No text in time', 'TimeoutError')), limitMs)
-      work().then(resolve, reject).finally(() => {
+      const stop = () => {
         clearTimeout(timer)
         signal.removeEventListener('abort', onAbort)
-      })
+      }
+      const onAbort = () => { stop(); reject(signal.reason) }
+      signal.addEventListener('abort', onAbort, { once: true })
+      work().then(resolve, reject).finally(stop)
     })
   }
 
