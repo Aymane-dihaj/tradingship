@@ -56,6 +56,9 @@ the Supabase SQL editor, or push them with the Supabase CLI:
 supabase db push
 ```
 
+If the CLI already recorded `0001` for your database, run `supabase db push --include-all`.
+Plain `db push` refuses `0000` because it is older than the last applied migration.
+
 This creates the `trades` table, links each trade to a user, and enables row-level
 security so each user only sees their own trades. If the table already has rows,
 read step 2 in `0001_auth_rls.sql` first.
