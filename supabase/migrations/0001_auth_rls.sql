@@ -5,9 +5,13 @@
 alter table public.trades
   add column if not exists user_id uuid references auth.users(id) on delete cascade;
 
--- 2. If you have existing rows you want to keep, claim them for your account:
---    update public.trades set user_id = '<your-auth-user-uuid>' where user_id is null;
---    Otherwise delete them: delete from public.trades where user_id is null;
+-- 2. Existing rows have no owner. Whoever you assign a row to can read and edit it.
+--    Only if every ownerless row is yours, claim them all:
+--      update public.trades set user_id = '<your-auth-user-uuid>' where user_id is null;
+--    If they belong to several people, assign each row you can verify:
+--      update public.trades set user_id = '<owner-uuid>' where id = '<trade-id>' and user_id is null;
+--    If you do not know the owner, stop here and leave the rows as they are.
+--    This deletes ownerless rows for good: delete from public.trades where user_id is null;
 
 -- 3. Enforce non-null + index.
 alter table public.trades alter column user_id set not null;
