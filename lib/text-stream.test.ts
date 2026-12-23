@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { openTextStream } from './text-stream'
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
@@ -49,6 +49,19 @@ describe('openTextStream', () => {
     const p = openTextStream(() => never, user.signal, 1000)
     user.abort()
     await expect(p).rejects.toMatchObject({ name: 'AbortError' })
+  })
+
+  it('leaves no timer running after the user leaves', async () => {
+    vi.useFakeTimers()
+    try {
+      const user = new AbortController()
+      const p = openTextStream(() => never, user.signal, 1000)
+      user.abort()
+      await expect(p).rejects.toMatchObject({ name: 'AbortError' })
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('rejects an empty answer', async () => {
