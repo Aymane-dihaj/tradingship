@@ -15,5 +15,9 @@ create table if not exists public.trades (
 
 alter table public.trades enable row level security;
 
+-- An older version of this table had a policy open to everyone. Close it here,
+-- so access is private even if a later migration fails.
+drop policy if exists "Allow all for anon" on public.trades;
+
 -- Signed-in users only. Row access is limited by the policies in 0001.
 grant select, insert, update, delete on public.trades to authenticated;

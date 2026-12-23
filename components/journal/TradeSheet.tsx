@@ -82,7 +82,7 @@ export function TradeSheet({ trade: editing, open, onClose }: TradeSheetProps) {
   const pnlColor = !Number.isFinite(pnlNum) ? '#F0F0F0' : pnlNum > 0 ? '#22C55E' : pnlNum < 0 ? '#EF4444' : '#888'
 
   return (
-    <Sheet open={open} onOpenChange={v => !v && onClose()}>
+    <Sheet open={open} onOpenChange={v => { if (!v) { add.reset(); onClose() } }}>
       <SheetContent className="bg-[#161616] border-[#2A2A2A] text-[#F0F0F0] min-w-[580px]!">
         <SheetHeader>
           <SheetTitle className="text-[#F0F0F0]">{editing ? 'Edit Trade' : 'Add Trade'}</SheetTitle>

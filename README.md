@@ -27,7 +27,7 @@ price, charts, trades, risk, statistics, and AI-assisted setup analysis.
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 22.12+
 - A Supabase project
 - A Google Gemini API key
 
@@ -54,16 +54,8 @@ GEMINI_API_KEY=your-gemini-api-key
 Apply the database migrations. They create the `trades` table, link each trade to a
 user, and enable row-level security so each user only sees their own trades.
 
-**If `trades` already has rows without an owner**, do this in the Supabase SQL editor
-first. Otherwise `0001` fails and `0002` never closes public access.
-
-1. Run `0002_drop_anon_policy.sql`. It closes public access and is safe to rerun.
-2. Run step 1 of `0001_auth_rls.sql`. It adds the `user_id` column.
-3. Run step 2 of the same file. Set `user_id` to your user UUID from the Auth dashboard.
-   Its delete option removes those trades for good.
-
-Then run every file in `supabase/migrations/` in order in the SQL editor, or push them
-to your hosted project with the Supabase CLI:
+Run every file in `supabase/migrations/` in order in the Supabase SQL editor, or push
+them to your hosted project with the Supabase CLI:
 
 ```bash
 supabase link
@@ -73,6 +65,11 @@ supabase db push --remote
 - `--remote` matters. CLI v3 pushes to a local database without it. On CLI v2 use `--linked`.
 - Add `--include-all` if the CLI already recorded `0001`. Without it, the push refuses
   `0000` because it is older than the last applied migration.
+
+If `0001` stops because `user_id` contains null values, your table has trades without an
+owner. Public access is already closed by `0000`. In the SQL editor, run step 1 of
+`0001_auth_rls.sql`, then step 2 with your user UUID from the Auth dashboard. Its delete
+option removes those trades for good. Then run the remaining migrations again.
 
 Run the dev server:
 
