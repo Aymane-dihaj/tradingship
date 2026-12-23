@@ -23,14 +23,15 @@ export default function JournalPage() {
   const [filters, setFilters] = useState(NO_FILTERS)
   const [addOpen, setAddOpen] = useState(false)
   const [editing, setEditing] = useState<Trade | null>(null)
-  const [editOpen, setEditOpen] = useState(false)
+  const [openEdit, setOpenEdit] = useState<number | null>(null)
   const [editKey, setEditKey] = useState(0)
   const visible = filterTrades(trades, filters)
 
   function edit(trade: Trade) {
     setEditing(trade)
-    setEditKey(k => k + 1) // Remount, so an abandoned edit is not shown again.
-    setEditOpen(true)
+    // A new key remounts the form, so an abandoned edit is not shown again.
+    setEditKey(editKey + 1)
+    setOpenEdit(editKey + 1)
   }
 
   return (
@@ -71,7 +72,15 @@ export default function JournalPage() {
         </div>
       </div>
       <TradeSheet open={addOpen} onClose={() => setAddOpen(false)} />
-      {editing && <TradeSheet key={editKey} trade={editing} open={editOpen} onClose={() => setEditOpen(false)} />}
+      {editing && (
+        <TradeSheet
+          key={editKey}
+          trade={editing}
+          open={openEdit === editKey}
+          // A slow save from an earlier edit must not close the current one.
+          onClose={() => setOpenEdit(current => (current === editKey ? null : current))}
+        />
+      )}
     </div>
   )
 }
