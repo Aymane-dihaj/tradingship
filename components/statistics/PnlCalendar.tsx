@@ -10,6 +10,11 @@ function money(v: number): string {
   return `${v < 0 ? '-' : '+'}$${Math.abs(v).toFixed(2)}`
 }
 
+// Phone cells are too narrow for cents.
+function shortMoney(v: number): string {
+  return `${v < 0 ? '-' : '+'}${Math.abs(v).toFixed(0)}`
+}
+
 function colors(pnl: number) {
   if (pnl > 0) return { color: '#22C55E', background: '#0F2A1A' }
   if (pnl < 0) return { color: '#EF4444', background: '#2A0F0F' }
@@ -27,7 +32,7 @@ export function PnlCalendar({ trades }: { trades: Trade[] }) {
 
   return (
     <div className="bg-[#161616] border border-[#2A2A2A] rounded-[10px] p-[16px_18px]">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <p className="text-[11px] font-medium text-[#555] uppercase tracking-widest">P&L Calendar</p>
         <div className="flex items-center gap-2 text-[13px]">
           <span className="font-mono text-[12px]" style={{ color: colors(total).color }}>{money(total)}</span>
@@ -51,7 +56,8 @@ export function PnlCalendar({ trades }: { trades: Trade[] }) {
               <span className="text-[10px] opacity-70">{Number(date.slice(8))}</span>
               {day && (
                 <span className="font-mono text-[11px] truncate" title={`${day.count} trade${day.count > 1 ? 's' : ''}`}>
-                  {money(day.pnl)}
+                  <span className="sm:hidden">{shortMoney(day.pnl)}</span>
+                  <span className="hidden sm:inline">{money(day.pnl)}</span>
                 </span>
               )}
             </div>

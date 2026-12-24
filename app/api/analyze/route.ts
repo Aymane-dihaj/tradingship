@@ -1,5 +1,7 @@
 import { NextRequest } from 'next/server'
 import { ApiError, GoogleGenAI } from '@google/genai'
+import { analyzerQuota, quotaMessage, type Quota } from '../../../lib/analyzer-quota'
+import { createClient } from '../../../lib/supabase/server'
 import { openTextStream } from '../../../lib/text-stream'
 
 const DEFAULT_MODEL = 'gemini-3.8-flash'
@@ -32,7 +34,28 @@ function errorMessage(err: unknown): string {
   return 'Analysis failed. Try again.'
 }
 
+async function signedInClient() {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  return user ? supabase : null
+}
+
+// What is left today, without using one.
+export async function GET() {
+  const supabase = await signedInClient()
+  if (!supabase) return new Response('Sign in first.', { status: 401 })
+  try {
+    return Response.json(await analyzerQuota(supabase, false), { headers: { 'Cache-Control': 'no-store' } })
+  } catch (err) {
+    console.error(err)
+    return new Response('Could not check the daily limit.', { status: 503 })
+  }
+}
+
 export async function POST(req: NextRequest) {
+  const supabase = await signedInClient()
+  if (!supabase) return new Response('Sign in first.', { status: 401 })
+
   const body = await req.json().catch(() => null)
   const context = typeof body?.context === 'string' ? body.context.trim() : ''
   if (!context) return new Response('Market context is required.', { status: 400 })
@@ -42,6 +65,16 @@ export async function POST(req: NextRequest) {
 
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) return new Response('GEMINI_API_KEY is not set.', { status: 500 })
+
+  // Count before calling Gemini. If the count fails, do not call it.
+  let quota: Quota
+  try {
+    quota = await analyzerQuota(supabase, true)
+  } catch (err) {
+    console.error(err)
+    return new Response('Could not check the daily limit. Try again.', { status: 503 })
+  }
+  if (!quota.allowed) return new Response(quotaMessage(quota), { status: 429 })
 
   const ai = new GoogleGenAI({ apiKey })
   const prompt = `You are a professional XAUUSD gold CFD trading analyst. Analyze the following trade setup and provide concise analysis covering: bias, entry rationale, stop loss placement, take profit targets, and key risks. Be specific with price levels. Reply in plain text without markdown.\n\nMarket context:\n${context}`

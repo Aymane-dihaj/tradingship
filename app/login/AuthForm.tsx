@@ -118,6 +118,17 @@ export function AuthForm({ mode }: Props) {
           </button>
         </form>
 
+        <div className="mt-4 pt-4 border-t border-[#222]">
+          {/* A plain link: a prefetch must not start the demo. */}
+          <a
+            href="/demo"
+            className="block text-center border border-[#D4A843] text-[#D4A843] rounded-[6px] py-2 text-[13px] font-medium hover:bg-[#1A1500] transition-colors"
+          >
+            Try the demo
+          </a>
+          <p className="mt-2 text-[11px] text-[#888] text-center">No account needed. Sample trades included.</p>
+        </div>
+
         <div className="mt-5 text-[12px] text-[#555] text-center">
           {mode === 'login' ? (
             <>No account? <Link href="/signup" className="text-[#D4A843] hover:underline">Create one</Link></>

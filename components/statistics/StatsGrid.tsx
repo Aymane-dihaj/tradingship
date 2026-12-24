@@ -11,7 +11,7 @@ export function StatsGrid({ trades }: { trades: Trade[] }) {
   const streakColor = s.streak.kind === 'win' ? GREEN : s.streak.kind === 'loss' ? RED : undefined
 
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
       <MetricCard label="Profit Factor" value={s.profitFactor === null ? '—' : s.profitFactor.toFixed(2)}
         sub={s.profitFactor === null ? 'no losing trades yet' : 'gross win / gross loss'} />
       <MetricCard label="Expectancy" value={`${s.expectancy < 0 ? '-' : '+'}$${Math.abs(s.expectancy).toFixed(2)}`}
