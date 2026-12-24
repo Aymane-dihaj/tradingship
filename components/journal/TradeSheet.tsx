@@ -91,7 +91,7 @@ export function TradeSheet({ trade: editing, open, onClose }: TradeSheetProps) {
 
   return (
     <Sheet open={open} onOpenChange={v => !v && close()}>
-      <SheetContent className="bg-[#161616] border-[#2A2A2A] text-[#F0F0F0] min-w-[580px]!">
+      <SheetContent className="bg-[#161616] border-[#2A2A2A] text-[#F0F0F0] w-full! sm:min-w-[580px]!">
         <SheetHeader>
           <SheetTitle className="text-[#F0F0F0]">{editing ? 'Edit Trade' : 'Add Trade'}</SheetTitle>
         </SheetHeader>

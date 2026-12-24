@@ -98,7 +98,7 @@ export function MarketSessions() {
           )
         })}
         <span
-          className="absolute text-[10px] font-medium -translate-x-1/2"
+          className="hidden sm:inline absolute text-[10px] font-medium -translate-x-1/2"
           style={{
             left: `${((overlap.openMin + overlap.closeMin) / 2 / TOTAL_MINS) * 100}%`,
             color: overlapActive ? '#F0F0F0' : '#555',

@@ -17,13 +17,13 @@ export default function OverviewPage() {
           Performance Summary
         </p>
         {isLoading ? (
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {Array.from({ length: 4 }).map((_, i) => (
               <div key={i} className="bg-[#1E1E1E] rounded-lg p-[12px_14px] h-[90px] animate-pulse" />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <MetricCard
               label="Win Rate"
               value={`${m.winRate.toFixed(1)}%`}

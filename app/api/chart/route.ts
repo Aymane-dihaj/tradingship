@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import YahooFinance from 'yahoo-finance2'
+import { ttlCache } from '../../../lib/ttl-cache'
 
 const yf = new YahooFinance()
 
@@ -56,6 +57,32 @@ function aggregateTo4h(bars: Bar[]): Bar[] {
   return [...buckets.values()].sort((a, b) => a.time - b.time)
 }
 
+async function loadBars(yfInterval: string): Promise<Bar[]> {
+  const { period1, interval } = rangeFor(yfInterval as Interval)
+  const result = await yf.chart(SYMBOL, { period1, interval, includePrePost: false })
+
+  return (result.quotes ?? [])
+    .filter(q =>
+      q.date != null &&
+      q.open  != null &&
+      q.high  != null &&
+      q.low   != null &&
+      q.close != null
+    )
+    .map(q => ({
+      time: Math.floor(new Date(q.date as Date).getTime() / 1000),
+      open:  q.open  as number,
+      high:  q.high  as number,
+      low:   q.low   as number,
+      close: q.close as number,
+      volume: q.volume ?? undefined,
+    }))
+    .filter(isValidBar)
+}
+
+// Demo visitors can call this, so share each interval for a short time.
+const getBars = ttlCache(30_000, loadBars)
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const requested = searchParams.get('interval') ?? '1h'
@@ -63,35 +90,9 @@ export async function GET(req: NextRequest) {
   const map: Record<string, Interval> = {
     '1min': '1m', '5min': '5m', '15min': '15m', '1h': '1h', '4h': '1h', '1day': '1d',
   }
-  const yfInterval = map[requested] ?? '1h'
-  const { period1, interval } = rangeFor(yfInterval)
 
   try {
-    const result = await yf.chart(SYMBOL, {
-      period1,
-      interval,
-      includePrePost: false,
-    })
-
-    const quotes = result.quotes ?? []
-    let bars: Bar[] = quotes
-      .filter(q =>
-        q.date != null &&
-        q.open  != null &&
-        q.high  != null &&
-        q.low   != null &&
-        q.close != null
-      )
-      .map(q => ({
-        time: Math.floor(new Date(q.date as Date).getTime() / 1000),
-        open:  q.open  as number,
-        high:  q.high  as number,
-        low:   q.low   as number,
-        close: q.close as number,
-        volume: q.volume ?? undefined,
-      }))
-      .filter(isValidBar)
-
+    let bars = await getBars(map[requested] ?? '1h')
     if (requested === '4h') bars = aggregateTo4h(bars)
 
     return NextResponse.json(bars, {

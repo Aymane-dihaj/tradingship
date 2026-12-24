@@ -1,7 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { DEMO_COOKIE, isDemoPath } from '../demo'
 
-const PUBLIC_PATHS = ['/login', '/signup', '/auth']
+const PUBLIC_PATHS = ['/login', '/signup', '/auth', '/demo']
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
@@ -31,7 +32,10 @@ export async function updateSession(request: NextRequest) {
   const path = request.nextUrl.pathname
   const isPublic = PUBLIC_PATHS.some(p => path === p || path.startsWith(p + '/'))
 
-  if (!user && !isPublic) {
+  const demo = request.cookies.get(DEMO_COOKIE)?.value === '1' && isDemoPath(path, request.method)
+
+  if (!user && !isPublic && !demo) {
+    if (path.startsWith('/api/')) return new NextResponse('Sign in first.', { status: 401 })
     const url = request.nextUrl.clone()
     url.pathname = '/login'
     url.searchParams.set('next', path)
@@ -43,6 +47,9 @@ export async function updateSession(request: NextRequest) {
     url.pathname = '/overview'
     return NextResponse.redirect(url)
   }
+
+  // Signing in ends the demo, so an expired session never falls back to it.
+  if (user && request.cookies.has(DEMO_COOKIE)) supabaseResponse.cookies.delete(DEMO_COOKIE)
 
   return supabaseResponse
 }

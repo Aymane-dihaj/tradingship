@@ -5,11 +5,12 @@ price, charts, trades, risk, statistics, and AI-assisted setup analysis.
 
 ## Features
 
-- **Overview** — live gold futures price, key metrics, and market session times (London / NY).
+- **Demo** — `/demo` opens the app without an account. Sample trades are stored in the visitor's browser only.
+- **Overview** — delayed gold futures price, key metrics, and market session times (London / NY).
 - **Live Chart** — candlestick charts with timeframes (1m, 5m, 15m, 1h, 4h, 1d), EMA 21, RSI and volume toggles.
 - **Trade Journal** — add, edit and delete trades, filter them, export to CSV, per-user via Supabase auth + RLS.
 - **Risk Calculator** — position sizing and risk based on entry, stop, and account balance. Rounds lots down so risk is never exceeded.
-- **AI Analyzer** — streams setup analysis (bias, entry, SL, TP, risks) from Google Gemini.
+- **AI Analyzer** — streams setup analysis (bias, entry, SL, TP, risks) from Google Gemini. 5 analyses per user per day, 40 for all users together.
 - **Statistics** — profit factor, expectancy, drawdown, streak, P&L calendar and charts.
 
 ## Stack
@@ -82,6 +83,11 @@ owner. Do this in the SQL editor:
      removes them for good.
 4. When no trade is left without an owner, run the remaining migrations again.
 
+`0003_analyzer_quota.sql` adds the daily analyzer limits. Run it before you deploy: without it
+the analyzer refuses every request. To change the limits, edit `user_limit` and `total_limit`
+in that file and run it again. One analysis can call Gemini twice, because a slow first call
+falls back to a second model. Failed analyses count too.
+
 Run the dev server:
 
 ```bash
@@ -117,9 +123,11 @@ docs/                 plans and design specs
 
 ## API Routes
 
+- `GET /demo` — starts the demo and opens the overview.
 - `GET /api/price` — latest gold futures price (`GC=F`).
 - `GET /api/chart` — OHLCV bars for a given interval (4h is aggregated from 1h).
-- `POST /api/analyze` — streams AI trade analysis from Gemini.
+- `GET /api/analyze` — analyses left today. Signed-in users only.
+- `POST /api/analyze` — streams AI trade analysis from Gemini. Signed-in users only.
 
 ## Notes
 

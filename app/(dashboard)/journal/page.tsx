@@ -39,7 +39,7 @@ export default function JournalPage() {
       <Topbar title="Trade Journal" />
       <div className="p-5">
         <div className="bg-[#161616] border border-[#2A2A2A] rounded-[10px] p-[16px_18px]">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <p className="text-[11px] font-medium text-[#555] uppercase tracking-widest">
               {visible.length === trades.length ? 'All Trades' : `${visible.length} of ${trades.length} Trades`}
             </p>

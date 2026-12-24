@@ -51,7 +51,7 @@ export default function ChartPage() {
         <div className="bg-[#161616] border border-[#2A2A2A] rounded-[10px] p-[16px_18px]">
 
           {/* Price + controls row */}
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-2">
               {spotPrice !== null ? (
                 <>
@@ -74,14 +74,14 @@ export default function ChartPage() {
                 <span className="font-['JetBrains_Mono',monospace] text-[15px] text-[#555]">—</span>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <TimeframeSelector value={timeframe} onChange={setTimeframe} />
               <ChartToggle value={chartType} onChange={setChartType} />
             </div>
           </div>
 
           {/* Indicator toggles + OHLC hover row */}
-          <div className="flex items-center justify-between mb-2 gap-4">
+          <div className="flex flex-wrap items-center justify-between mb-2 gap-x-4 gap-y-1">
             <IndicatorToggle active={activeIndicators} onChange={handleToggle} />
             <OhlcRow ohlc={ohlcHover} />
           </div>
