@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import {
   init,
   dispose,
+  registerIndicator,
   ActionType,
   CandleType,
   LineType,
@@ -13,6 +14,7 @@ import {
   type Styles,
   type DeepPartial,
 } from 'klinecharts'
+import { calcRSI } from '../../lib/indicators'
 import type { ChartCandle, ChartType, IndicatorKey } from '../../types'
 
 interface OhlcData { open: number; high: number; low: number; close: number }
@@ -26,6 +28,41 @@ interface ChartContainerProps {
 }
 
 const HEIGHT = 420
+const PANEL_HEIGHT = 96
+const PANEL_KEYS: IndicatorKey[] = ['volume', 'rsi']
+
+const RSI_LEVELS = [
+  { value: 70, color: '#EF4444' },
+  { value: 30, color: '#22C55E' },
+]
+
+// The built-in RSI uses plain sums. This one uses Wilder smoothing from lib/indicators.
+registerIndicator<{ rsi?: number }>({
+  name: 'RSI_WILDER',
+  shortName: 'RSI 14',
+  precision: 2,
+  minValue: 0,
+  maxValue: 100,
+  figures: [{ key: 'rsi', title: '', type: 'line' }],
+  styles: { lines: [{ color: '#888888', style: LineType.Solid, dashedValue: [], size: 1, smooth: false }] },
+  calc: data => calcRSI(data.map(k => k.close), 14).map(v => (v === null ? {} : { rsi: v })),
+  draw: ({ ctx, bounding, yAxis }) => {
+    ctx.setLineDash([4, 4])
+    ctx.font = "10px 'JetBrains Mono', monospace"
+    ctx.textAlign = 'right'
+    for (const { value, color } of RSI_LEVELS) {
+      const y = yAxis.convertToPixel(value)
+      ctx.strokeStyle = `${color}66`
+      ctx.beginPath()
+      ctx.moveTo(0, y)
+      ctx.lineTo(bounding.width, y)
+      ctx.stroke()
+      ctx.fillStyle = color
+      ctx.fillText(String(value), bounding.width - 4, y - 3)
+    }
+    return false // Let the chart draw the RSI line itself.
+  },
+})
 
 const STYLES: DeepPartial<Styles> = {
   grid: {
@@ -73,7 +110,12 @@ const STYLES: DeepPartial<Styles> = {
     tooltip: { showRule: TooltipShowRule.None },
   },
   indicator: {
-    tooltip: { showRule: TooltipShowRule.None },
+    bars: [{ upColor: '#22C55E66', downColor: '#EF444466', noChangeColor: '#88888866' }],
+    tooltip: {
+      showRule: TooltipShowRule.Always,
+      showParams: false,
+      text: { color: '#555555', size: 10, family: "'JetBrains Mono', monospace" },
+    },
     lines: [{ color: '#D4A843' }, { color: '#3B82F6' }, { color: '#F59E0B' }],
   },
   xAxis: {
@@ -184,19 +226,52 @@ export function ChartContainer({
   }, [type])
 
   // EMA21 indicator toggle.
+  const showEma = activeIndicators.has('ema21')
   useEffect(() => {
     const chart = chartRef.current
     if (!chart) return
-    if (activeIndicators.has('ema21')) {
-      chart.createIndicator(
-        { name: 'EMA', calcParams: [21], shortName: 'EMA21' },
-        true,
-        { id: 'candle_pane' },
-      )
-    } else {
+    if (!showEma) {
       chart.removeIndicator('candle_pane', 'EMA')
+      return
     }
-  }, [activeIndicators])
+    chart.createIndicator(
+      {
+        name: 'EMA',
+        calcParams: [21],
+        shortName: 'EMA21',
+        createTooltipDataSource: () => ({ name: '', calcParamsText: '', values: [], icons: [] }),
+      },
+      true,
+      { id: 'candle_pane' },
+    )
+  }, [showEma])
+
+  // Volume and RSI are panes of the chart, so they scroll and zoom with the candles.
+  const showVolume = activeIndicators.has('volume')
+  useEffect(() => {
+    const chart = chartRef.current
+    if (!chart) return
+    if (!showVolume) {
+      chart.removeIndicator('volume_pane', 'VOL')
+      return
+    }
+    chart.createIndicator({ name: 'VOL', shortName: '', calcParams: [] }, false, { id: 'volume_pane', height: PANEL_HEIGHT })
+  }, [showVolume])
+
+  const showRsi = activeIndicators.has('rsi')
+  useEffect(() => {
+    const chart = chartRef.current
+    if (!chart) return
+    if (!showRsi) {
+      chart.removeIndicator('rsi_pane', 'RSI_WILDER')
+      return
+    }
+    chart.createIndicator('RSI_WILDER', false, { id: 'rsi_pane', height: PANEL_HEIGHT })
+  }, [showRsi])
+
+  // Panels add height, so the candles never shrink.
+  const height = HEIGHT + PANEL_KEYS.filter(k => activeIndicators.has(k)).length * PANEL_HEIGHT
+  useEffect(() => { chartRef.current?.resize() }, [height])
 
   // Live tick: extend the last bar with the spot price.
   useEffect(() => {
@@ -213,5 +288,5 @@ export function ChartContainer({
     })
   }, [livePrice, klineData])
 
-  return <div ref={containerRef} style={{ width: '100%', height: HEIGHT }} />
+  return <div ref={containerRef} style={{ width: '100%', height }} />
 }

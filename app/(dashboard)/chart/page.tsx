@@ -6,8 +6,6 @@ import { ChartToggle } from '../../../components/chart/ChartToggle'
 import { TimeframeSelector } from '../../../components/chart/TimeframeSelector'
 import { IndicatorToggle } from '../../../components/chart/IndicatorToggle'
 import { OhlcRow } from '../../../components/chart/OhlcRow'
-import { VolumePanel } from '../../../components/chart/VolumePanel'
-import { RsiPanel } from '../../../components/chart/RsiPanel'
 import { useChart, useSpotPrice } from '../../../lib/queries'
 import type { ChartType, Timeframe, IndicatorKey } from '../../../types'
 
@@ -100,23 +98,6 @@ export default function ChartPage() {
               livePrice={spotPrice}
             />
           )}
-
-          {/* Volume panel */}
-          {!isLoading && activeIndicators.has('volume') && candles.length > 0 && (
-            <>
-              <div className="border-t border-[#222] my-2" />
-              <VolumePanel candles={candles} />
-            </>
-          )}
-
-          {/* RSI panel */}
-          {!isLoading && activeIndicators.has('rsi') && candles.length > 0 && (
-            <>
-              <div className="border-t border-[#222] my-2" />
-              <RsiPanel candles={candles} />
-            </>
-          )}
-
         </div>
       </div>
     </div>
